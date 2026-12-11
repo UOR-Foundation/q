@@ -1,3 +1,5 @@
+![Q project banner](assets/readme-banner.webp)
+
 <p align="center">
   <img src="assets/brand/orb/q-orb-256.png" width="160" height="160" alt="Q's orb, the UOR Foundation Discord agent symbol">
 </p>
@@ -19,9 +21,21 @@ Q is the UOR Foundation's AI assistant for Discord. Community members need answe
 
 **Navigation:** [Quick start](#quick-start-check-the-kernel) · [How it works](#architecture-at-a-glance) · [Evidence and limits](#what-is-established) · [Host setup](host/README.md) · [Governance](#governance-and-contributing) · [Protocol reference](#request) · [Known gaps](#known-gaps)
 
+## Contents
+
+- [Quick start](#quick-start-check-the-kernel)
+- [Governance and contributing](#governance-and-contributing)
+- [Why Q exists](#why-q-exists)
+- [Architecture](#architecture-at-a-glance)
+- [Evidence and limits](#what-is-established)
+- [Kernel commands](#kernel-commands-technical-reference)
+- [Request](#request)
+- [Known gaps](#known-gaps)
+- [License](#license)
+
 ## Quick start: check the kernel
 
-**Prerequisites:** Node.js and npm, a checkout of this repository, and access to its pinned Prism tooling. These commands validate the modeled kernel; they do **not** launch the Discord service or contact a Discord server.
+**Prerequisites:** Node.js 22.18 or newer and npm, a checkout of this repository, and access to its pinned Prism tooling. `npx` may fetch the pinned package if it is not cached. These commands validate the modeled kernel; they do **not** launch the Discord service or contact a Discord server.
 
 ```bash
 git clone https://github.com/UOR-Foundation/q.git
@@ -37,7 +51,7 @@ To run the actual host, start at [host/README.md](host/README.md), including env
 
 ## Governance and contributing
 
-Q is a Foundation Tier 2 implementation. [GOVERNANCE.md](GOVERNANCE.md) currently records owner, review and amendment authority as `NOT_ESTABLISHED`; [SECURITY.md](SECURITY.md) records the private vulnerability reporting channel as `NOT_ESTABLISHED`. Do not publish vulnerability details in public issues. [MAINTAINERS.md](MAINTAINERS.md) separates verified contributors from formally appointed maintainers. [CODEOWNERS proposal #2](https://github.com/UOR-Foundation/q/pull/2) is a draft, **not** an accepted appointment or active review requirement.
+Q is a Foundation Tier 2 implementation. [GOVERNANCE.md](GOVERNANCE.md) records the accountable policy owner, appointed maintainer scopes and local amendment authority as `NOT_ESTABLISHED`. [SECURITY.md](SECURITY.md) routes vulnerability reports through the Foundation's published private channels; Q-specific intake and incident delegation remain unverified. Do not publish vulnerability details in public issues. [MAINTAINERS.md](MAINTAINERS.md) and the current [CODEOWNERS](.github/CODEOWNERS) distinguish code-review routing from delegated policy or maintainer authority.
 
 For changes, follow [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) where relevant, and [CONTRIBUTING.md](CONTRIBUTING.md). The authoritative model, generated outputs, security and review boundaries must be preserved. The Foundation-wide [governance tracker](https://github.com/UOR-Foundation/.github/issues/19) distinguishes written policy from enforced GitHub settings.
 
@@ -45,13 +59,13 @@ For changes, follow [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) where relevan
 
 ## Why Q exists
 
-A community assistant answers for the community. If its rules live in code beside the model, nobody can say which rule produced an answer. Here every rule is a proved decision, every answer names the evidence and the decisions behind it, and the community's own repository is the one authority Q follows.
+A community assistant answers for the community. If its rules live in code beside the model, nobody can say which rule produced an answer. Q models policy decisions in its kernel and records evidence and decision context. The community's signed, pinned repository supplies community policy; open empirical and host-behavior claims remain separate from kernel proofs.
 
 ## Architecture at a glance
 
 Q has two parts, the same shape as [LangBot](https://github.com/langbot-app/LangBot): [ARCHITECTURE.md](ARCHITECTURE.md) is the map, and [docs/langbot.md](docs/langbot.md) matches each LangBot component to Q's.
 
-- **Kernel** (`app/src/`). Seventeen decisions: read, index, reply, command, rate limit, grounding, claim level, source trust, retention, citation, namespace, access control, content filter, long text, tool calls, conversation history, exposure. Pure: no network, clock or storage. Built with `npx prism-code@latest`.
+- **Kernel** (`app/src/`). The dispatcher recognizes 32 decision codes, including read/index/reply, commands, rate limits, grounding, claim levels, source trust, retention, citations, privacy, access, content filters, tool calls, conversation history, exposure, membership and guarded improvement. Pure: no network, clock or storage. The documented build uses pinned `prism-code@0.11.2`; see the [request reference](#request) and [improvement design](docs/improve.md).
 - **Host** (`host/`). Everything with an effect: the Discord adapter, the pipeline, the language model and embeddings, retrieval, MCP tools, the store. It holds no policy. Before each effect it asks the kernel and obeys.
 
 Q's inputs and outputs are defined in [docs/context.md](docs/context.md): Q's kernel, the community root (UOR-Foundation/community's signed holo, pinned by its BLAKE3 label and verified provenance), and the question go in. A context record, an answer record and a public event come out of every turn, each named by its BLAKE3 kappa label, each with a published schema.
@@ -60,8 +74,8 @@ Q's inputs and outputs are defined in [docs/context.md](docs/context.md): Q's ke
 
 | Kind | What |
 | --- | --- |
-| Proved | The 55 theorems named in [CONFORMANCE.md](CONFORMANCE.md), about the decision functions in `app/src/Policy.lex.tex` and the request length in `app/src/Contract.lex.tex` |
-| Tested | 240 acceptance vectors through the byte-level dispatcher; 102 host tests, including a real MCP server over the protocol and over HTTP, the website's adapter over HTTP, the records against their schemas, and provenance against real Sigstore bundles |
+| Proved | The `build` claims in [CONFORMANCE.md](CONFORMANCE.md), with named theorems about decision functions in `app/src/Policy.lex.tex` and the request length in `app/src/Contract.lex.tex`. The earlier README's 55-theorem count is historical; use the current check output. |
+| Tested | Acceptance vectors through the byte-level dispatcher and host tests, including MCP over the protocol and HTTP, the website's HTTP adapter, record schemas and provenance against Sigstore bundles. The earlier README reported 240 vectors and 102 host tests; obtain current totals from exact-head CI. |
 | Measured at every start | Q's own kernel is a build this repository's `holo.yml` signed (DA-20); the community holo's signed provenance; Q's read policy against the community's `uor-discord-read`, on all 96 requests (DA-13); every vector of both holos |
 | Cited | The community Discord read policy, from `UOR-Foundation/community`. DA-01 reproduces it |
 | Open | The facts the host passes in, the similarity thresholds, the language model's reading of a question, and what [host/README.md](host/README.md) lists as not run |
@@ -82,7 +96,7 @@ On every push to `main`, `.github/workflows/holo.yml` builds the holo, signs its
 
 ## Request
 
-Exactly eight bytes: one decision, then seven facts. Unused facts are zero. The answer is text. A request of another length, an unknown decision or a fact out of range is answered `invalid request`.
+Exactly eight bytes: one decision, then seven facts. Unused facts are zero. The answer is text. The current [dispatcher](app/src/Contract.lex.tex) recognizes decisions 1–32 and refuses unsupported request lengths or decision codes with `invalid request`; decision-specific fact checks are defined there. The [host binding](host/src/kernel.ts) maps named facts to bytes.
 
 | Byte 0 | Decision | Facts (bytes 1 on) | Answers |
 | --- | --- | --- | --- |
@@ -103,8 +117,23 @@ Exactly eight bytes: one decision, then seven facts. Unused facts are zero. The 
 | 15 | tool call | server, effect, role | `call`, `refuse` |
 | 16 | history | author, channel, age | `use`, `skip` |
 | 17 | exposure | namespace, surface | `serve`, `withhold` |
+| 18 | membership | rules message, human, reaction added | `grant`, `revoke`, `none` |
+| 19 | experiment gate | approved, scope, abort | `run`, `hold`, `abort` |
+| 20 | steady state | error/latency measurements and bounds, breaches | `steady`, `disturbed` |
+| 21 | fill knowledge gap | indexed, human, replies to gap | `fill`, `skip` |
+| 22 | admit regression test | approval, human, grounded | `admit`, `skip` |
+| 23 | evaluation | busy, has cases | `run`, `wait` |
+| 24 | compare settings | candidate/current errors and latency, bound, breaches | `promote`, `keep` |
+| 25 | file community request | consent, supporters, threshold, already filed | `file`, `hold` |
+| 26 | use interaction signal | signal, human, opt-out, live answer, readable | `drop`, `count`, `keep` |
+| 27 | use correction | kept words, disapproval, admin, confirmers, cited source | `hold`, `learn`, `dispute` |
+| 28 | safe promotion | decision 24 facts, refusal leakage | `promote`, `keep` |
+| 29 | classify questions | sample, refusals, wrong answers, bounds | `too few`, `needs knowledge`, `needs correction`, `sound` |
+| 30 | close item | kind, event, author, human | `close`, `open` |
+| 31 | follow-up context | known, recent | `use`, `skip` |
+| 32 | Focus collection | admitted Focus and community-decision/source-scope facts | `collect`, `hold` |
 
-Fact codes:
+Fact codes for the original decisions are below. For the additional decisions and exact encoding, use the dispatcher and host binding linked above; [the improvement design](docs/improve.md) describes the guarded workflow.
 
 | Fact | Codes |
 | --- | --- |
@@ -115,7 +144,7 @@ Fact codes:
 | intent | 0 granted, 1 missing |
 | trigger | 0 none, 1 mention, 2 reply to the agent, 3 slash command |
 | origin | 0 a person's conversation, 1 a bot, 2 a request to the agent |
-| command | 0 ask, 1 search, 2 status, 3 reindex, 4 forget-channel, 5 forget-me |
+| command | 0 ask, 1 search, 2 status, 3 reindex, 4 forget-channel, 5 forget-me, 6 improve, 7 feedback, 8 build, 9 open |
 | role | 0 member, 1 admin |
 | score band | 0 low, 1 medium, 2 high |
 | level | 0 build, 1 some-true, 2 open |
@@ -140,7 +169,7 @@ Counts, ages and limits are one byte, 0 to 255, in units the host fixes.
 ## Known gaps
 
 - The holo is at assurance level P0: its provenance is signed by the publishing workflow, but it carries no signed proof statement.
-- `GOVERNANCE.md` leaves the owner, review and amendment authority `NOT_ESTABLISHED`, `SECURITY.md` names no reporting channel, and there is no `.github/CODEOWNERS`. Each needs the owner.
+- Accountable policy ownership, delegated maintainer scopes and local amendment authority remain `NOT_ESTABLISHED`. CODEOWNERS now identifies review routing; the Foundation's security reporting route is documented, but Q-specific intake and incident delegation have not been verified.
 - The LexLean project and its entry module keep the template's names (`prism-template-contract`, `Contract`). Renaming them makes `lexlean.lock` stale, and `prism-code` 0.11.2 has no command to rewrite the lock.
 - A reply (decision 3) does not require the channel to be readable. The agent may answer a mention in a public channel it is not allowed to index.
 
